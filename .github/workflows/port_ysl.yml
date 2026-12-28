@@ -4,8 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       base_rom_url:
-        description: "Direct URL to Infinity X 4.2 (A17) ysl base ROM zip (with sandy kernel)"
+        description: "Direct URL to the Resurrected Remix Android 17 YSL ZIP; choose branch fix/webview-safe-audit when running Build 8"
         required: true
+        default: "https://github.com/buliwaif3-coder/ysl-resurrected-a17/releases/download/original-rom/ResurrectedRemix-20261125-UNOFFICIAL-ysl.zip"
         type: string
       donor_rom_url:
         description: "Direct URL to HyperOS 4 (A17) donor ROM zip (default: Redmi 17 5G steppe OS4.0.6.0.XAVMIXM)"
