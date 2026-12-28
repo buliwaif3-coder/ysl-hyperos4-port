@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       base_rom_url:
-        description: "Direct URL to the Resurrected Remix Android 17 YSL ZIP; choose branch fix/webview-safe-audit when running Build 8"
+        description: "Direct URL to the original Resurrected Remix Android 17 YSL ZIP (base hardware partitions; no Golden Kernel replacement)"
         required: true
         default: "https://github.com/buliwaif3-coder/ysl-resurrected-a17/releases/download/original-rom/ResurrectedRemix-20261125-UNOFFICIAL-ysl.zip"
         type: string
@@ -29,6 +29,9 @@ on:
         options:
           - ext4
           - erofs
+  push:
+    branches:
+      - fix/webview-safe-audit
 
 jobs:
   port-ysl:
@@ -50,17 +53,21 @@ jobs:
           echo "$HOME/go/bin" >> "$GITHUB_PATH"
 
       - name: Download base & donor ROMs
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p base donor
-          curl -L --fail -A "Mozilla/5.0" "${{ inputs.base_rom_url }}" -o base/base.zip
-          curl -L --fail -A "Mozilla/5.0" "${{ inputs.donor_rom_url }}" -o donor/donor.zip
+          curl -L --fail --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" -H "X-GitHub-Api-Version: 2022-11-28" "https://api.github.com/repos/buliwaif3-coder/ysl-resurrected-a17/releases/assets/850983008" -o base/base.zip
+          curl -L --fail --retry 3 -A "Mozilla/5.0" "${{ inputs.donor_rom_url || 'https://bn.d.miui.com/OS4.0.6.0.XAVMIXM/steppe_global-ota_full-OS4.0.6.0.XAVMIXM-user-17.0-6882c11e4c.zip' }}" -o donor/donor.zip
           ls -lh base/ donor/
           file base/base.zip donor/donor.zip
+          test "$(stat -c%s base/base.zip)" -gt 1000000000
+          unzip -tq base/base.zip >/dev/null
 
       - name: Run trimmed port script
         run: |
           chmod +x port_ysl.sh
-          sudo -E env "PATH=$HOME/go/bin:$PATH" ./port_ysl.sh --base base/base.zip --donor donor/donor.zip --target "${{ inputs.target_hyperos }}" --fs "${{ inputs.fs_type }}"
+          sudo -E env "PATH=$HOME/go/bin:$PATH" ./port_ysl.sh --base base/base.zip --donor donor/donor.zip --target "${{ inputs.target_hyperos || 'hyperos4' }}" --fs "${{ inputs.fs_type || 'ext4' }}"
 
       - name: Upload reports
         if: always()
